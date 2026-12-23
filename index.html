@@ -1,0 +1,1247 @@
+
+
+
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>ToDoアプリ</title>
+
+  <style>
+    /* =================================
+       1. 見た目（CSS）
+    ================================= */
+
+    /* ページ全体の設定 */
+    body {
+      margin: 0;
+      padding: 30px 15px;
+      background: #ffa851;
+      color: #ffffff;
+      font-family:
+        "Noto Sans JP",
+        "Yu Gothic",
+        "Meiryo",
+        sans-serif;
+    }
+
+    /* アプリ全体の幅と配置 */
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* 上部のボタン配置 */
+    .top-area {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 15px;
+    }
+
+    /* タイトル */
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 30px;
+      color: #ffffff;
+    }
+
+    /* 入力欄と追加ボタン */
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    /* 入力欄 */
+    #todo-input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #888888;
+      border-radius: 5px;
+      color: #333333;
+    }
+
+    /* ボタン共通 */
+    button {
+      padding: 10px 16px;
+      font-size: 15px;
+      color: #ffffff;
+      background: #e58b35;
+      border: 1px solid #ffffff;
+      border-radius: 5px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    /* マウスを乗せたとき */
+    button:hover {
+      background: #c87525;
+    }
+
+    /* キーボード操作時のフォーカス */
+    input:focus-visible,
+    button:focus-visible,
+    .drag-handle:focus-visible {
+      outline: 3px solid #333333;
+      outline-offset: 3px;
+    }
+
+    /* ToDoの一覧 */
+    #todo-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    /* ToDoの各行 */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #ffffff;
+      background: #ffa851;
+      transition: background 0.15s;
+    }
+
+    /* 並び替え中の行 */
+    .todo-item.dragging {
+      opacity: 0.55;
+      background: #e58b35;
+    }
+
+    /* 並び替え用のつかむ部分 */
+    .drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      min-width: 30px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-size: 23px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .drag-handle:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* チェックボックス */
+    .todo-item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+      accent-color: #ffffff;
+    }
+
+    /* ToDoの文字 */
+    .todo-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    /* 削除ボタン */
+    .delete-button {
+      flex-shrink: 0;
+    }
+
+    /* ToDoがないときのメッセージ */
+    #empty-message {
+      text-align: center;
+      color: #ffffff;
+      padding: 20px 5px;
+      line-height: 1.8;
+    }
+
+    /* 件数表示 */
+    #todo-count {
+      text-align: right;
+      font-size: 14px;
+      color: #ffffff;
+      margin-top: 15px;
+    }
+
+    /* 並び替えの説明 */
+    .drag-description {
+      font-size: 13px;
+      color: #ffffff;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+
+    /* =================================
+       ゲームページの見た目
+    ================================= */
+
+    /* ゲーム画面全体 */
+    #game-page {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffa851;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    /* ゲーム画面の上部 */
+    .game-header {
+      position: absolute;
+      top: 15px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      z-index: 12;
+    }
+
+    /* ゲームのタイトル */
+    .game-header h1 {
+      margin: 5px 0 8px;
+      font-size: 28px;
+    }
+
+    /* 戻るボタン */
+    #back-button {
+      position: absolute;
+      top: 10px;
+      left: 15px;
+    }
+
+    /* スコア表示 */
+    #score-display {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 5px 0;
+      color: #ffffff;
+    }
+
+    /* タイマーの表示スペース */
+    .timer-area {
+      position: absolute;
+      top: 105px;
+      right: 15px;
+      text-align: right;
+      z-index: 12;
+      color: #ffffff;
+    }
+
+    /* タイマーの文字 */
+    #timer-display {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 0 0 10px;
+    }
+
+    /* タイマー操作ボタン */
+    .timer-buttons {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .timer-buttons button {
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    /* 丸い球 */
+    #ball {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: #ffffff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      cursor: pointer;
+      z-index: 5;
+      border: 2px solid #e58b35;
+    }
+
+    #ball:hover {
+      background: #fff2d9;
+    }
+
+    /* スマホ向けの調整 */
+    @media (max-width: 400px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      .input-area {
+        gap: 5px;
+      }
+
+      button {
+        padding: 10px 12px;
+      }
+
+      .timer-area {
+        top: 110px;
+        right: 10px;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- =================================
+       2. 画面の部品（HTML）
+  ================================= -->
+
+  <!-- ToDoページ -->
+  <div id="todo-page">
+
+    <div class="container">
+
+      <!-- 右上のゲーム開始ボタン -->
+      <div class="top-area">
+        <button id="game-button">ゲーム開始</button>
+      </div>
+
+      <h1>ToDoリスト</h1>
+
+      <!-- 入力欄と追加ボタン -->
+      <div class="input-area">
+
+        <input
+          type="text"
+          id="todo-input"
+          placeholder="やることを入力"
+          aria-label="やることを入力"
+        >
+
+        <button id="add-button">追加</button>
+
+      </div>
+
+      <!-- ToDo一覧 -->
+      <ul id="todo-list"></ul>
+
+      <!-- ToDoがないときのメッセージ -->
+      <p id="empty-message">
+        まだやることがありません。<br>
+        上の欄に入力して追加しましょう。
+      </p>
+
+      <!-- 並び替えの説明 -->
+      <p class="drag-description">
+        ☰ を上下にスライドすると順番を変更できます
+      </p>
+
+      <!-- 件数表示 -->
+      <p id="todo-count"></p>
+
+    </div>
+
+  </div>
+
+
+  <!-- ゲームページ -->
+  <div id="game-page" hidden>
+
+    <!-- ゲーム上部 -->
+    <div class="game-header">
+
+      <button id="back-button">戻る</button>
+
+      <h1>ゲーム開始</h1>
+
+      <!-- スコア表示 -->
+      <p id="score-display">
+        スコア：0点
+      </p>
+
+    </div>
+
+    <!-- タイマー表示と操作ボタン -->
+    <div class="timer-area">
+
+      <p id="timer-display">
+        00:00.0
+      </p>
+
+      <div class="timer-buttons">
+
+        <button id="start-button">
+          開始
+        </button>
+
+        <button id="pause-button">
+          停止
+        </button>
+
+        <button id="reset-button">
+          リセット
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- 出現する丸い球 -->
+    <div
+      id="ball"
+      role="button"
+      aria-label="球をクリックして1点獲得"
+      tabindex="0"
+    ></div>
+
+  </div>
+
+
+  <!-- =================================
+       3. 動き（JavaScript）
+  ================================= -->
+
+  <script>
+
+    // =================================
+    // 画面の部品を取得する
+    // =================================
+
+    const todoPage = document.getElementById("todo-page");
+    const gamePage = document.getElementById("game-page");
+
+    const todoInput = document.getElementById("todo-input");
+    const addButton = document.getElementById("add-button");
+    const todoList = document.getElementById("todo-list");
+    const emptyMessage = document.getElementById("empty-message");
+    const todoCount = document.getElementById("todo-count");
+
+    const gameButton = document.getElementById("game-button");
+    const backButton = document.getElementById("back-button");
+
+    const ball = document.getElementById("ball");
+
+    const scoreDisplay = document.getElementById("score-display");
+    const timerDisplay = document.getElementById("timer-display");
+
+    const startButton = document.getElementById("start-button");
+    const pauseButton = document.getElementById("pause-button");
+    const resetButton = document.getElementById("reset-button");
+
+
+    // =================================
+    // ToDoのデータ
+    // =================================
+
+    // ToDoを保存する配列
+    let todos = [];
+
+
+    // =================================
+    // 並び替えのデータ
+    // =================================
+
+    // 現在ドラッグしているToDo
+    let draggedItem = null;
+
+    // ドラッグしているポインターの番号
+    let draggedPointerId = null;
+
+
+    // =================================
+    // ゲームのデータ
+    // =================================
+
+    // スコア
+    let score = 0;
+
+    // 経過時間（ミリ秒）
+    let elapsedTime = 0;
+
+    // タイマーを開始した時刻
+    let startTime = 0;
+
+    // タイマーが動いているか
+    let isRunning = false;
+
+    // 時間表示を更新するタイマー
+    let clockTimer = null;
+
+    // 球の出現を繰り返すタイマー
+    let gameTimer = null;
+
+    // 球を消すためのタイマー
+    let ballHideTimer = null;
+
+
+    // =================================
+    // ToDoの保存・読み込み
+    // =================================
+
+    // localStorageからToDoを読み込む
+    function loadTodos() {
+
+      try {
+
+        const savedTodos = localStorage.getItem("myTodos");
+
+        if (savedTodos) {
+
+          const parsedTodos = JSON.parse(savedTodos);
+
+          if (Array.isArray(parsedTodos)) {
+
+            todos = parsedTodos.filter(todo =>
+              todo &&
+              typeof todo.text === "string" &&
+              typeof todo.completed === "boolean"
+            );
+
+          }
+
+        }
+
+      } catch (error) {
+
+        todos = [];
+
+      }
+
+    }
+
+
+    // localStorageにToDoを保存する
+    function saveTodos() {
+
+      try {
+
+        localStorage.setItem(
+          "myTodos",
+          JSON.stringify(todos)
+        );
+
+      } catch (error) {
+
+        console.log("保存できませんでした。");
+
+      }
+
+    }
+
+
+    // =================================
+    // ToDoの操作
+    // =================================
+
+    // ToDoを追加する
+    function addTodo() {
+
+      const text = todoInput.value.trim();
+
+      // 空欄なら追加しない
+      if (text === "") {
+        return;
+      }
+
+      // 新しいToDoを追加
+      todos.push({
+        text: text,
+        completed: false
+      });
+
+      saveTodos();
+
+      // 入力欄を空にする
+      todoInput.value = "";
+
+      // 入力欄にカーソルを戻す
+      todoInput.focus();
+
+      renderTodos();
+
+    }
+
+
+    // ToDoを削除する
+    function deleteTodo(index) {
+
+      todos.splice(index, 1);
+
+      saveTodos();
+
+      renderTodos();
+
+    }
+
+
+    // 完了したToDoを自動削除する
+    function toggleTodo(index) {
+
+      // チェックされたToDoを削除
+      todos.splice(index, 1);
+
+      saveTodos();
+
+      renderTodos();
+
+    }
+
+
+    // =================================
+    // ToDoの並び替え
+    // =================================
+
+    // ドラッグを開始する
+    function startDragging(event, item) {
+
+      // 左クリックまたはタッチ以外は無視
+      if (event.button !== 0 && event.pointerType === "mouse") {
+        return;
+      }
+
+      event.preventDefault();
+
+      // ドラッグする行を記録
+      draggedItem = item;
+
+      // ポインター番号を記録
+      draggedPointerId = event.pointerId;
+
+      // ドラッグ中の見た目に変更
+      draggedItem.classList.add("dragging");
+
+      // 指やマウスを離しても操作を追跡する
+      event.currentTarget.setPointerCapture(event.pointerId);
+
+    }
+
+
+    // ドラッグ中の処理
+    function moveDragging(event) {
+
+      // ドラッグしていなければ何もしない
+      if (!draggedItem) {
+        return;
+      }
+
+      // 別のポインターの操作は無視
+      if (event.pointerId !== draggedPointerId) {
+        return;
+      }
+
+      event.preventDefault();
+
+      // 指やマウスの位置にある要素を取得
+      const target = document.elementFromPoint(
+        event.clientX,
+        event.clientY
+      );
+
+      // ToDoの行を探す
+      const targetItem = target
+        ? target.closest(".todo-item")
+        : null;
+
+      // ToDoの行以外なら何もしない
+      if (!targetItem || targetItem === draggedItem) {
+        return;
+      }
+
+      // 移動先の行の位置を取得
+      const rect = targetItem.getBoundingClientRect();
+
+      // 行の中央より上か下かを判定
+      const middle = rect.top + rect.height / 2;
+
+      // 上半分なら移動先の前に配置
+      if (event.clientY < middle) {
+
+        todoList.insertBefore(
+          draggedItem,
+          targetItem
+        );
+
+      } else {
+
+        // 下半分なら移動先の後ろに配置
+        todoList.insertBefore(
+          draggedItem,
+          targetItem.nextSibling
+        );
+
+      }
+
+    }
+
+
+    // ドラッグを終了する
+    function endDragging(event) {
+
+      // ドラッグしていなければ何もしない
+      if (!draggedItem) {
+        return;
+      }
+
+      // 別のポインターの操作は無視
+      if (event.pointerId !== draggedPointerId) {
+        return;
+      }
+
+      // ドラッグ中の見た目を元に戻す
+      draggedItem.classList.remove("dragging");
+
+      // 画面上の並び順を配列に反映する
+      const newTodos = [];
+
+      const items = todoList.querySelectorAll(".todo-item");
+
+      items.forEach(item => {
+
+        const originalIndex = Number(item.dataset.index);
+
+        newTodos.push(todos[originalIndex]);
+
+      });
+
+      // 配列の順番を変更
+      todos = newTodos;
+
+      // 新しい順番を保存
+      saveTodos();
+
+      // ドラッグ状態を解除
+      draggedItem = null;
+      draggedPointerId = null;
+
+      // 一覧を更新
+      renderTodos();
+
+    }
+
+
+    // ドラッグをキャンセルした場合
+    function cancelDragging(event) {
+
+      if (!draggedItem) {
+        return;
+      }
+
+      if (event.pointerId !== draggedPointerId) {
+        return;
+      }
+
+      // 見た目を元に戻す
+      draggedItem.classList.remove("dragging");
+
+      // 元の配列の順番で再表示
+      draggedItem = null;
+      draggedPointerId = null;
+
+      renderTodos();
+
+    }
+
+
+    // ToDo一覧を画面に表示する
+    function renderTodos() {
+
+      // 一度一覧を空にする
+      todoList.innerHTML = "";
+
+      // ToDoがない場合
+      if (todos.length === 0) {
+
+        emptyMessage.style.display = "block";
+        todoCount.textContent = "";
+
+        return;
+
+      }
+
+      emptyMessage.style.display = "none";
+
+      // ToDoを1件ずつ表示する
+      todos.forEach((todo, index) => {
+
+        // 1行分の要素を作る
+        const li = document.createElement("li");
+
+        li.className = "todo-item";
+
+        // 元の配列の番号を記録
+        li.dataset.index = index;
+
+        // 並び替え用のつかむ部分を作る
+        const dragHandle = document.createElement("button");
+
+        dragHandle.className = "drag-handle";
+        dragHandle.textContent = "☰";
+        dragHandle.type = "button";
+
+        dragHandle.setAttribute(
+          "aria-label",
+          todo.text + "の順番を変更"
+        );
+
+        // つかむ部分を押したときにドラッグ開始
+        dragHandle.addEventListener("pointerdown", (event) => {
+
+          startDragging(event, li);
+
+        });
+
+        // チェックボックスを作る
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.checked = false;
+
+        checkbox.setAttribute(
+          "aria-label",
+          todo.text + "を完了にして自動削除"
+        );
+
+        // チェックされたとき
+        checkbox.addEventListener("change", () => {
+
+          toggleTodo(index);
+
+        });
+
+        // ToDoの文字を作る
+        const span = document.createElement("span");
+
+        span.className = "todo-text";
+
+        // textContentを使って安全に文字を表示する
+        span.textContent = todo.text;
+
+        // 削除ボタンを作る
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "削除";
+        deleteButton.className = "delete-button";
+
+        // 削除ボタンを押したとき
+        deleteButton.addEventListener("click", () => {
+
+          deleteTodo(index);
+
+        });
+
+        // 各部品を行に追加する
+        li.appendChild(dragHandle);
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(deleteButton);
+
+        // 一覧に行を追加する
+        todoList.appendChild(li);
+
+      });
+
+      // 未完了のToDoを数える
+      const remaining = todos.filter(todo =>
+        !todo.completed
+      ).length;
+
+      // 件数を表示する
+      todoCount.textContent =
+        "残り " + remaining +
+        " 件（全部で " + todos.length + " 件）";
+
+    }
+
+
+    // =================================
+    // ドラッグ操作のイベント
+    // =================================
+
+    // マウスや指を動かしたとき
+    document.addEventListener("pointermove", moveDragging);
+
+    // マウスや指を離したとき
+    document.addEventListener("pointerup", endDragging);
+
+    // 操作がキャンセルされたとき
+    document.addEventListener("pointercancel", cancelDragging);
+
+
+    // =================================
+    // スコアの操作
+    // =================================
+
+    // スコアを画面に表示する
+    function updateScore() {
+
+      scoreDisplay.textContent =
+        "スコア：" + score + "点";
+
+    }
+
+
+    // 球をクリックしたとき
+    function clickBall() {
+
+      // タイマーが停止中なら何もしない
+      if (!isRunning) {
+        return;
+      }
+
+      // スコアを1点増やす
+      score++;
+
+      // スコアを更新
+      updateScore();
+
+      // 球を新しい場所に移動
+      showBall();
+
+    }
+
+
+    // =================================
+    // タイマー・ストップウォッチの操作
+    // =================================
+
+    // 時間を画面に表示する
+    function updateTimer() {
+
+      let currentTime = elapsedTime;
+
+      // 動いている場合は現在までの時間を加える
+      if (isRunning) {
+
+        currentTime += Date.now() - startTime;
+
+      }
+
+      // ミリ秒を秒に変換
+      const totalSeconds = Math.floor(currentTime / 1000);
+
+      // 分を計算
+      const minutes = Math.floor(totalSeconds / 60);
+
+      // 秒を計算
+      const seconds = totalSeconds % 60;
+
+      // 0.1秒単位を計算
+      const tenths = Math.floor(
+        (currentTime % 1000) / 100
+      );
+
+      // 2桁になるようにする
+      const minuteText = String(minutes).padStart(2, "0");
+
+      const secondText = String(seconds).padStart(2, "0");
+
+      // 時間を表示
+      timerDisplay.textContent =
+        minuteText + ":" +
+        secondText + "." +
+        tenths;
+
+    }
+
+
+    // タイマーを開始する
+    function startTimer() {
+
+      // すでに動いている場合は何もしない
+      if (isRunning) {
+        return;
+      }
+
+      // 開始時刻を記録
+      startTime = Date.now();
+
+      // タイマーを動作中にする
+      isRunning = true;
+
+      // 時間表示を更新する
+      clockTimer = setInterval(() => {
+
+        updateTimer();
+
+      }, 100);
+
+      // 球の出現を開始
+      startBall();
+
+      // ボタンの状態を変更
+      startButton.disabled = true;
+      pauseButton.disabled = false;
+
+      // 表示を更新
+      updateTimer();
+
+    }
+
+
+    // タイマーを停止する
+    function pauseTimer() {
+
+      // 停止中なら何もしない
+      if (!isRunning) {
+        return;
+      }
+
+      // 経過時間を保存
+      elapsedTime += Date.now() - startTime;
+
+      // 動作中の状態を解除
+      isRunning = false;
+
+      // 時間更新を停止
+      clearInterval(clockTimer);
+
+      clockTimer = null;
+
+      // 球の出現を停止
+      stopBall();
+
+      // ボタンの状態を変更
+      startButton.disabled = false;
+      pauseButton.disabled = true;
+
+      // 時間表示を更新
+      updateTimer();
+
+    }
+
+
+    // タイマーとスコアをリセットする
+    function resetGame() {
+
+      // タイマーを停止
+      pauseTimer();
+
+      // 経過時間を0にする
+      elapsedTime = 0;
+
+      // スコアを0にする
+      score = 0;
+
+      // 時間とスコアを更新
+      updateTimer();
+      updateScore();
+
+      // 球を消す
+      ball.style.display = "none";
+
+      // ボタンの状態を変更
+      startButton.disabled = false;
+      pauseButton.disabled = true;
+
+    }
+
+
+    // =================================
+    // 球の操作
+    // =================================
+
+    // 球をランダムな場所に出現させる
+    function showBall() {
+
+      // タイマーが動いていなければ表示しない
+      if (!isRunning) {
+        return;
+      }
+
+      // 前の消去タイマーを解除
+      clearTimeout(ballHideTimer);
+
+      // 画面の幅と高さを取得
+      const screenWidth = window.innerWidth;
+      const screenHeight = window.innerHeight;
+
+      // 球の大きさ
+      const ballSize = 40;
+
+      // 画面内のランダムな位置を計算
+      const x = Math.random() *
+        (screenWidth - ballSize) + ballSize / 2;
+
+      const y = Math.random() *
+        (screenHeight - ballSize) + ballSize / 2;
+
+      // 球の位置を変更
+      ball.style.left = x + "px";
+      ball.style.top = y + "px";
+
+      // 球を表示
+      ball.style.display = "block";
+
+      // 0.4秒後に球を消す
+      ballHideTimer = setTimeout(() => {
+
+        ball.style.display = "none";
+
+      }, 400);
+
+    }
+
+
+    // 球の出現を開始する
+    function startBall() {
+
+      // 最初の球を出現させる
+      showBall();
+
+      // 0.5秒ごとに別の場所へ出現させる
+      gameTimer = setInterval(() => {
+
+        showBall();
+
+      }, 500);
+
+    }
+
+
+    // 球の出現を停止する
+    function stopBall() {
+
+      // 出現タイマーを停止
+      clearInterval(gameTimer);
+
+      gameTimer = null;
+
+      // 球を消すタイマーも停止
+      clearTimeout(ballHideTimer);
+
+      ballHideTimer = null;
+
+      // 球を消す
+      ball.style.display = "none";
+
+    }
+
+
+    // =================================
+    // ページの切り替え
+    // =================================
+
+    // ゲームページを開く
+    function startGame() {
+
+      todoPage.hidden = true;
+
+      gamePage.hidden = false;
+
+      // ゲーム開始時の表示を更新
+      updateScore();
+      updateTimer();
+
+      // 開始ボタンにフォーカス
+      startButton.focus();
+
+    }
+
+
+    // ToDoページに戻る
+    function stopGame() {
+
+      // タイマーを停止する
+      pauseTimer();
+
+      // ゲームページを隠す
+      gamePage.hidden = true;
+
+      // ToDoページを表示
+      todoPage.hidden = false;
+
+      // ゲーム開始ボタンにフォーカスを戻す
+      gameButton.focus();
+
+    }
+
+
+    // =================================
+    // ボタンやキーの操作
+    // =================================
+
+    // 追加ボタン
+    addButton.addEventListener("click", addTodo);
+
+    // Enterキー
+    todoInput.addEventListener("keydown", (event) => {
+
+      if (event.key === "Enter") {
+
+        addTodo();
+
+      }
+
+    });
+
+    // ゲーム開始ボタン
+    gameButton.addEventListener("click", startGame);
+
+    // 戻るボタン
+    backButton.addEventListener("click", stopGame);
+
+    // タイマー開始ボタン
+    startButton.addEventListener("click", startTimer);
+
+    // タイマー停止ボタン
+    pauseButton.addEventListener("click", pauseTimer);
+
+    // リセットボタン
+    resetButton.addEventListener("click", resetGame);
+
+    // 球をクリックしたとき
+    ball.addEventListener("click", clickBall);
+
+    // キーボードでも球を操作できるようにする
+    ball.addEventListener("keydown", (event) => {
+
+      if (event.key === "Enter" || event.key === " ") {
+
+        event.preventDefault();
+
+        clickBall();
+
+      }
+
+    });
+
+
+    // =================================
+    // 最初の画面を表示
+    // =================================
+
+    // 保存されたToDoを読み込む
+    loadTodos();
+
+    // ToDo一覧を表示
+    renderTodos();
+
+    // 最初はタイマー停止状態
+    pauseButton.disabled = true;
+
+    // スコアを表示
+    updateScore();
+
+    // 時間を表示
+    updateTimer();
+
+  </script>
+
+</body>
+</html>
